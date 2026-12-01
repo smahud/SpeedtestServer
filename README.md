@@ -22,6 +22,16 @@ server cannot do:
 > and does not depend on, any other project. Future integrations are a
 > separate concern.
 
+## Agent / auditor continuity
+
+Every new agent session — execution, audit, or review — must start at
+[docs/START_HERE.md](docs/START_HERE.md): the mandatory read order, binding
+invariants, current infrastructure status (VPS1 is a registered Ookla
+server, ID 75239), session log, credential policy, and the checklist that
+keeps new master prompts contextual. Infrastructure status and the
+node/caste model (F-Node / STC-Node / H-Node / E-Node, Controller/Agent/
+Guest roles) live in [docs/SWARM_NODE_MODEL.md](docs/SWARM_NODE_MODEL.md).
+
 ## Architecture
 
 ```
@@ -238,7 +248,7 @@ hybrid/gateway/src             VPS control plane + front + live .env watcher
 hybrid/worker/                 Cloudflare Worker (NetGauge-over-WSS + __down/__up)
 hybrid/worker/rest-deploy.mjs  REST deploy/undeploy for the worker pool
 hybrid/probe-client/           hybrid speedtest client (multi-thread, attribution)
-docs/                          credentials, worker pool, assist mode, auto-update
+docs/                          START_HERE (agent entry), status, runbooks, credentials guide
 validation/                    protocol/e2e validation reports + evidence
 speedtest-cli_official/        official CLI binaries used for equivalence testing
 OoklaServer-*                  official reference binaries (protocol RE source)
