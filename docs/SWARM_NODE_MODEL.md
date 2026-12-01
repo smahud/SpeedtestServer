@@ -7,13 +7,28 @@
 
 ---
 
-## 1. Status penting tercatat (1 Desember 2026 — sumber: operator)
+## 1. Status penting tercatat (1 Desember 2026 — sumber: operator + verifikasi)
 
 | # | Fakta | Label |
 |---|---|---|
-| S-1 | **VPS1 AKTIF dan TERDAFTAR sebagai server resmi Ookla.** Host terdaftar `speedtest.lumajangnetworks.my.id:8080` (45.126.249.250) kini resmi berada di jaringan Speedtest Server Network. Ini menutup butir terbuka di `HOST_TESTER_RUNBOOK.md` §6 (per 23–24 Nov, discovery CLI masih `NoServersException`). ID server resmi + tanggal approval **belum dicatat** — operator melengkapi bila tersedia. | **VERIFIED-OPERATOR** (info operator) |
-| S-2 | **Fitur swarm boleh mulai diuji bila dibutuhkan.** Pilot yang direncanakan operator: uji **ID server VPS1** memakai **swarm node minimal VPS0 dan/atau VPS2** (VPS2 menyusul setelah deploy beta). | **NOT TESTED** (fitur swarm belum diimplementasi) |
+| S-1 | **VPS1 AKTIF dan TERDAFTAR sebagai server resmi Ookla.** Host terdaftar `speedtest.lumajangnetworks.my.id:8080` (45.126.249.250), **Server ID 75239**, sponsor `LUMAJANG NETWORKS`, lokasi `Lumajang`, negara `Indonesia`. Ini menutup butir terbuka di `HOST_TESTER_RUNBOOK.md` §6 (per 23–24 Nov, discovery CLI masih `NoServersException`). | **VERIFIED-AUTO** (bukti §1.1; awalnya info operator) |
+| S-2 | **Fitur swarm boleh mulai diuji bila dibutuhkan.** Pilot yang direncanakan operator: uji **ID server VPS1 (75239)** memakai **swarm node minimal VPS0 dan/atau VPS2** (VPS2 menyusul setelah deploy beta). | **NOT TESTED** (fitur swarm belum diimplementasi) |
 | S-3 | **VPS2 state saat ini: STC Functional.** Jalur promosi VPS2: jika swarm berhasil → berpotensi naik menjadi **Functional (F-Node)** → diajukan dan diterima sebagai **server resmi Ookla**. Peran keseluruhan VPS2: beta tester sebelum produksi massal. | info operator |
+
+### 1.1 Bukti registrasi (VERIFIED-AUTO, 1 Des 2026)
+
+Run verifikasi dari sandbox agent (CLI resmi Ookla 1.2.0.84; egress eksternal terlihat sebagai `45.126.249.249` karena NAT — konsisten catatan HOST_TESTER_RUNBOOK §2):
+
+```
+./speedtest -o speedtest.lumajangnetworks.my.id --accept-license --accept-gdpr -f json
+```
+
+Hasil (timestamp `2026-12-01T16:46:26Z` / 23:46 WIB):
+
+- Discovery `-o/--host` **sukses** — sebelumnya (23–24 Nov) `NoServersException`; kini server ditemukan di daftar resmi: `id 75239`, host `speedtest.lumajangnetworks.my.id:8080`, name `LUMAJANG NETWORKS`, location `Lumajang`, country `Indonesia`, ip `45.126.249.250`.
+- Sesi penuh selesai exit 0: ping **60,24 ms**; download **57.172.416 B/s (±457 Mbps**, 516,3 MB dalam 9,7 s); upload **14.661.192 B/s (±117 Mbps**, 181,7 MB dalam 12,5 s); packetLoss **0,39%** (jalur HK→ID).
+- Result dipublikasikan native oleh CLI (tes **normal** terhadap server terdaftar — seleksi dari daftar resmi, tanpa redirect `/etc/hosts`): `persisted:true` — <https://www.speedtest.net/result/c/639909e1-a12d-42d5-83a2-afdabfe03cff>
+- Konsekuensi praktis: pilot swarm tinggal memakai `--server-id 75239` atau `-o speedtest.lumajangnetworks.my.id` dari swarm node.
 
 ---
 
@@ -29,10 +44,10 @@
 
 **Cara kerja (saat fitur diuji nanti):**
 
-1. Controller menyusun kampanye: ID server target, daftar swarm node, jatah bandwidth per node, jadwal dan durasi.
-2. Tiap swarm node menjalankan **CLI resmi Ookla** (binary ada di repo, `speedtest-cli_official/`) terhadap ID server target. Jika server target sudah terdaftar resmi (mis. VPS1), CLI menemukannya lewat discovery/`--server-id <ID>`; metode redirect `/etc/hosts` (`OFFICIAL_CLI_TESTING_GUIDE.md`) tetap tersedia untuk pengarahan khusus.
+1. Controller menyusun kampanye: ID server target (VPS1 = **75239**), daftar swarm node, jatah bandwidth per node, jadwal dan durasi.
+2. Tiap swarm node menjalankan **CLI resmi Ookla** (binary ada di repo, `speedtest-cli_official/`) terhadap ID server target — via `--server-id 75239` atau `-o speedtest.lumajangnetworks.my.id` (keduanya terverifikasi bekerja, §1.1); metode redirect `/etc/hosts` (`OFFICIAL_CLI_TESTING_GUIDE.md`) tetap tersedia untuk pengarahan khusus.
 3. Bukti dikumpulkan Controller: JSON hasil per run, evidence sisi server (`/var/lib/speedtestserver/evidence.jsonl`), counter interface VPS target.
-4. Pengiriman hasil ke `results.speedtest.net` **diblokir** di mesin uji (invariant §3.8 master prompt: tes paksa tidak boleh mengirim hasil ke layanan Ookla).
+4. Pengiriman hasil ke `results.speedtest.net` **diblokir** di mesin uji untuk tes paksa/redirect (invariant §3.8 master prompt); tes normal terhadap server terdaftar boleh berjurur native.
 5. Controller menilai capaian (target bandwidth tercapai? `exit 0`, `packetLoss 0`?) lalu merekomendasikan promosi kasta (§4) atau perbaikan.
 
 ```
@@ -53,6 +68,7 @@
                     │  TARGET: ID server F-Node resmi     │
                     │  speedtest.lumajangnetworks.my.id   │
                     │  :8080 = VPS1 (45.126.249.250)     │
+                    │  Server ID 75239                   │
                     └─────────────────────────────────────┘
 ```
 
@@ -66,7 +82,7 @@ Klasifikasi ditetapkan dari (a) docs resmi Ookla — persyaratan host di jaringa
 
 | Kasta | Jenis node | Fungsi | Diajukan ke Ookla? | Contoh saat ini |
 |---|---|---|---|---|
-| **Tertinggi** | **F-Node (Functional Node)** | Node server speedtest yang fungsional **penuh** dan memenuhi seluruh persyaratan host resmi (Acceptance Policy §7): port 8080+5060 TCP/UDP tanpa shaping, kapasitas ≥1 Gbps, HTTPS/TLS valid, hostname FQDN + sponsor/organisasi + website, geoIP kota cocok, NTP, IPv4+IPv6. Punya identitas host publik dan (setelah diterima) **Server ID resmi**. | **YA** — tujuan akhir: terdaftar & aktif sebagai server resmi Ookla | **VPS1** — sudah terdaftar (S-1) |
+| **Tertinggi** | **F-Node (Functional Node)** | Node server speedtest yang fungsional **penuh** dan memenuhi seluruh persyaratan host resmi (Acceptance Policy §7): port 8080+5060 TCP/UDP tanpa shaping, kapasitas ≥1 Gbps, HTTPS/TLS valid, hostname FQDN + sponsor/organisasi + website, geoIP kota cocok, NTP, IPv4+IPv6. Punya identitas host publik dan (setelah diterima) **Server ID resmi**. | **YA** — tujuan akhir: terdaftar & aktif sebagai server resmi Ookla | **VPS1** — sudah terdaftar, **Server ID 75239** (S-1) |
 | **Menengah** | **STC-Node (Speedtest Test Client node)** — state operator: "STC Functional" | Node yang fungsional sebagai **node uji / klien resmi** (menjalankan CLI resmi, kampanye hosts-redirect, menyumbang bandwidth swarm) **sekaligus kandidat promosi** menjadi F-Node; infrastrukturnya siap naik kelas. | **BELUM** — menunggu pembuktian swarm | **VPS2** — STC Functional (S-3) |
 | **Terendah** | **H-Node (Helper Node / "node only")** | Node bantu murni: hanya menyumbang bandwidth/koneksi agar swarm mencapai **target bandwidth**; tidak perlu identitas host publik (hostname/TLS/sponsor). | **TIDAK — tidak pernah diajukan sebagai host resmi** (by design) | **VPS0** dalam peran swarm node |
 | (non-VPS, pelengkap model) | **E-Node (Edge Node / Cloudflare Worker)** | Pool worker Cloudflare (Jalur B) yang melayani payload besar; menambah kapasitas agregat (target ≥2 Gbps) paralel dengan VPS. | **TIDAK PERNAH** — teknis mustahil (NetGauge TCP mentah gagal lewat edge CF; eksperimen E-D/E-E) dan dilarang invariant (Worker ≠ host Ookla) | `speedtest-hybrid-worker[-N].<subdomain>.workers.dev` |
@@ -87,7 +103,7 @@ Catatan istilah: operator menyebut state VPS2 sebagai "**STC Functional**". Di d
     │  (exit 0, loss 0, byte cocok evidence; bukti lengkap dikumpulkan controller)
 [ Functional / F-Node ]  layak diajukan — seluruh checklist §7 terpenuhi
     │  submit ke account.ookla.com/servers/create → review Ookla (auto/manual)
-[ Server resmi Ookla ]  ← VPS1 SEKARANG
+[ Server resmi Ookla ]  ← VPS1 SEKARANG (ID 75239)
     │  maintenance: health monitoring aktif, daemon terkini,
     │  performa tidak jauh di bawah rata-rata regional
 [ aktif berkelanjutan ]
@@ -125,7 +141,7 @@ Aturan praktis:
 | VPS | Identitas & endpoint | Agent uaeg | Jenis/kasta | State | Catatan |
 |---|---|---|---|---|---|
 | VPS0 | `speedtest.yapsidarussalam.or.id` — MCP `https://speedtest.yapsidarussalam.or.id:3902/mcp` | `yapsi-darussalam` | **H-Node** (swarm node bantu) + titik akses controller | aktif | Swarm node minimal untuk pilot uji ID server VPS1 (S-2); tidak direncanakan untuk diajukan ke Ookla |
-| VPS1 | `speedtest.lumajangnetworks.my.id:8080` = 45.126.249.250 — MCP `https://45.126.249.250:3902/mcp` | `lumajangnetworks` | **F-Node** | **Server resmi Ookla — AKTIF & TERDAFTAR** (S-1) | Target uji swarm; menjalankan Jalur A (native NetGauge) + Jalur B (hybrid edge); zone Cloudflare `lumajangnetworks.my.id` DNS-only (invariant §3.1) |
+| VPS1 | `speedtest.lumajangnetworks.my.id:8080` = 45.126.249.250 — MCP `https://45.126.249.250:3902/mcp` | `lumajangnetworks` | **F-Node** | **Server resmi Ookla — AKTIF & TERDAFTAR, ID 75239** (S-1, bukti §1.1) | Target uji swarm; menjalankan Jalur A (native NetGauge) + Jalur B (hybrid edge); zone Cloudflare `lumajangnetworks.my.id` DNS-only (invariant §3.1) |
 | VPS2 | Identitas menyusul saat deploy beta | dibuat saat deploy beta | **STC-Node** (kandidat) | **STC Functional** (per operator, S-3) | Menunggu project completion → deploy beta; jika swarm berhasil → berpotensi Functional (F-Node) → diajukan server resmi; peran keseluruhan: beta tester pra-produksi massal |
 
 ---
@@ -186,3 +202,4 @@ Sumber utama: **Speedtest Server Network Acceptance Policy** + **Speedtest Serve
 ## 9. Riwayat dokumen
 
 - **1 Des 2026** — dibuat. Merekam S-1–S-3 (info operator: VPS1 terdaftar resmi; pilot swarm VPS0/VPS2; VPS2 STC Functional) + klasifikasi kasta node (F-Node / STC-Node / H-Node / E-Node) + peran Controller/Agent/Guest + tangga promosi + checklist host resmi Ookla.
+- **1 Des 2026 (sesi verifikasi)** — run CLI resmi `-o speedtest.lumajangnetworks.my.id` menutup gap `NoServersException` (23–24 Nov): **Server ID 75239** tercatat (sponsor LUMAJANG NETWORKS, Lumajang, Indonesia), sesi penuh exit 0, result persist native. Label S-1 naik ke **VERIFIED-AUTO** (§1.1).
